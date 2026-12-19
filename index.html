@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Santa's Gift Run" />
+  <meta name="theme-color" content="#0A1931" />
+  <title>Santa's Gift Run — Winter One-Tap Arcade</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+  <link rel="stylesheet" href="./styles.css?v=santa7" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="hud-pill">
+          <span class="hud-label">SCORE</span>
+          <span id="hudScore" class="hud-value">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">🎁</span>
+          <span id="hudGifts" class="hud-value red">0</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-pill">
+          <span class="hud-label">BEST</span>
+          <span id="hudBest" class="hud-value gold">0</span>
+        </div>
+        <button id="btnPause" class="icon-btn" aria-label="Pause game">⏸</button>
+        <button id="btnMute" class="icon-btn" aria-label="Toggle sound">🔊</button>
+      </div>
+    </div>
+
+    <div id="startOverlay" class="overlay">
+      <div class="card">
+        <div class="badge">HOLIDAY • ONE-TAP ARCADE</div>
+        <h1 class="title">SANTA'S<br /><span class="accent">GIFT RUN</span></h1>
+        <p class="subtitle">Tap or press Space to fly Santa's sleigh over <b>pine trees, chimneys, snowy peaks, poles &amp; bandits</b>!<br />Watch gifts drop straight to cheering kids below.</p>
+        <div class="best-row">Best Score: <strong id="startBest">0</strong></div>
+        <button id="btnPlay" class="btn-primary">🎄 FLY NOW</button>
+        <p class="hint">Don't crash — or sneaky bandits will steal all the gifts!</p>
+      </div>
+    </div>
+
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="card">
+        <div class="badge">PAUSED</div>
+        <h2 class="title sm">READY TO<br /><span class="accent">RESUME?</span></h2>
+        <button id="btnResume" class="btn-primary">▶ TAP TO RESUME</button>
+        <button id="btnMutePause" class="btn-secondary">🔊 SOUND: ON</button>
+      </div>
+    </div>
+
+    <div id="gameOverOverlay" class="overlay hidden">
+      <div class="card">
+        <div class="badge badge-red">SLEIGH CRASHED!</div>
+        <div class="crash-line" id="crashLine">Oh no! Bandits ran off with your gifts!</div>
+        <div class="go-label">TOTAL SCORE</div>
+        <div id="finalScore" class="go-score">0</div>
+        <div id="newBestTag" class="new-best hidden">🏆 NEW RECORD!</div>
+        <div class="go-stats">
+          <div><span>Gifts</span><strong id="finalGifts">0</strong></div>
+          <div><span>Best</span><strong id="finalBest">0</strong></div>
+          <div><span>Rank</span><strong id="finalTier">Elf</strong></div>
+        </div>
+        <button id="btnRetry" class="btn-primary">🎅 FLY AGAIN</button>
+        <button id="btnShare" class="btn-secondary">SHARE SCORE</button>
+        <div id="shareToast" class="toast hidden">Copied score!</div>
+      </div>
+    </div>
+  </div>
+  <script src="./game.js?v=santa8"></script>
+</body>
+</html>
