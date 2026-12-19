@@ -228,10 +228,21 @@
   function groundY() { return H - Math.max(46, Math.min(72, H * 0.095)); }
   function sleighX() { return Math.min(180, Math.max(102, W * 0.24)); }
   function gameSpeed() {
-    const stBonus = stage === 3 ? 52 : (stage === 2 ? 28 : 0);
-    return Math.min(345, 178 + gatesPassed * 3.1 + stBonus);
+    if (stage === 3) {
+      // Intense reflex climax over the last ~10 gates of Stage 3 (gates 20..30+)!
+      const climax = Math.min(10, Math.max(0, gatesPassed - 20));
+      return Math.min(420, 292 + climax * 12.8);
+    }
+    const stBonus = stage === 2 ? 28 : 0;
+    return Math.min(315, 178 + gatesPassed * 3.1 + stBonus);
   }
-  function obstacleGap() { return Math.max(215, Math.min(330, W * 0.42 - (stage - 1) * 16)); }
+  function obstacleGap() {
+    if (stage === 3) {
+      const climax = Math.min(10, Math.max(0, gatesPassed - 20));
+      return Math.max(176, Math.min(265, W * 0.34 - climax * 8));
+    }
+    return Math.max(215, Math.min(330, W * 0.42 - (stage - 1) * 16));
+  }
 
   // ---- Ambient World Arrays ----
   const stars = Array.from({ length: 48 }, () => ({
@@ -294,8 +305,11 @@
     spawnCounter++;
 
     const gy = groundY();
-    // Generous, fair navigable gap (shrinks smoothly with gatesPassed & stage!)
-    const gapFactor = Math.max(0.255, 0.37 - gatesPassed * 0.0022 - (stage - 1) * 0.015);
+    // Generous gap in Stage 1-2; tight reflex gauntlet in the last 10 gates of Stage 3!
+    const climax = stage === 3 ? Math.min(10, Math.max(0, gatesPassed - 20)) : 0;
+    const gapFactor = stage === 3
+      ? Math.max(0.225, 0.29 - climax * 0.0065)
+      : Math.max(0.255, 0.37 - gatesPassed * 0.0022 - (stage - 1) * 0.015);
     const gapH = Math.max(152, Math.min(240, gy * gapFactor));
     const minBottomH = Math.max(76, gy * 0.16);
     const minTopH = Math.max(82, gy * 0.16); // clear of HUD pills!
@@ -739,6 +753,13 @@
             stage === 2 ? 'STAGE 2: HOVER CAR!' : 'STAGE 3: VINTAGE PLANE!',
             stage === 2 ? '#7DD3FC' : '#FDE047'
           );
+        } else if (stage === 3 && gatesPassed === 25) {
+          addFloat(W * 0.5, Math.max(110, H * 0.22), '🔥 TURBO FINAL 5!', '#FCA5A5');
+          shakeTime = 0.22;
+        } else if (stage === 3 && gatesPassed === 30) {
+          sfxStageUp();
+          burstSparkles(sx, santa.y, '#FDE047', 30);
+          addFloat(W * 0.5, Math.max(110, H * 0.22), '👑 MASTER PILOT! ENDLESS!', '#4ADE80');
         }
       }
 
