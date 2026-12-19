@@ -16,6 +16,7 @@
   const ctx = canvas.getContext('2d');
 
   const hudEl = document.getElementById('hud');
+  const hudStageEl = document.getElementById('hudStage');
   const hudScoreEl = document.getElementById('hudScore');
   const hudGiftsEl = document.getElementById('hudGifts');
   const hudBestEl = document.getElementById('hudBest');
@@ -214,10 +215,23 @@
     'The chimney bandits strike again! Haha!'
   ];
 
+  function sfxStageUp() {
+    tone(523.25, 659.25, 0.14, 'triangle', 0.08);
+    setTimeout(() => tone(659.25, 783.99, 0.14, 'triangle', 0.08), 90);
+    setTimeout(() => tone(783.99, 1046.5, 0.24, 'sine', 0.09), 180);
+  }
+  function currentStage() {
+    if (gatesPassed >= 20) return 3;
+    if (gatesPassed >= 10) return 2;
+    return 1;
+  }
   function groundY() { return H - Math.max(46, Math.min(72, H * 0.095)); }
   function sleighX() { return Math.min(180, Math.max(102, W * 0.24)); }
-  function gameSpeed() { return Math.min(310, 178 + gatesPassed * 3.4); }
-  function obstacleGap() { return Math.max(230, Math.min(330, W * 0.42)); }
+  function gameSpeed() {
+    const stBonus = stage === 3 ? 52 : (stage === 2 ? 28 : 0);
+    return Math.min(345, 178 + gatesPassed * 3.1 + stBonus);
+  }
+  function obstacleGap() { return Math.max(215, Math.min(330, W * 0.42 - (stage - 1) * 16)); }
 
   // ---- Ambient World Arrays ----
   const stars = Array.from({ length: 48 }, () => ({
@@ -233,6 +247,7 @@
   // ---- Game State ----
   let mode = 'menu'; // 'menu' | 'playing' | 'crashing' | 'gameover'
   let paused = false;
+  let stage = 1;
   let score = 0;
   let gatesPassed = 0;
   let giftsDelivered = 0;
@@ -279,8 +294,8 @@
     spawnCounter++;
 
     const gy = groundY();
-    // Generous, fair navigable gap (shrinks gently with gatesPassed, never impossible!)
-    const gapFactor = Math.max(0.28, 0.37 - gatesPassed * 0.0022);
+    // Generous, fair navigable gap (shrinks smoothly with gatesPassed & stage!)
+    const gapFactor = Math.max(0.255, 0.37 - gatesPassed * 0.0022 - (stage - 1) * 0.015);
     const gapH = Math.max(152, Math.min(240, gy * gapFactor));
     const minBottomH = Math.max(76, gy * 0.16);
     const minTopH = Math.max(82, gy * 0.16); // clear of HUD pills!
@@ -322,9 +337,11 @@
   function resetGame() {
     paused = false;
     if (pauseOverlay) pauseOverlay.classList.add('hidden');
+    stage = 1;
     score = 0;
     gatesPassed = 0;
     giftsDelivered = 0;
+    if (hudStageEl) hudStageEl.textContent = '1';
     elapsed = 0;
     shakeTime = 0;
     crashTimer = 0;
@@ -709,6 +726,20 @@
         hudScoreEl.textContent = String(score);
         sfxPass();
         addFloat(sx, santa.y - 34, '+1', '#FDE047');
+
+        const nextSt = currentStage();
+        if (nextSt > stage) {
+          stage = nextSt;
+          if (hudStageEl) hudStageEl.textContent = String(stage);
+          sfxStageUp();
+          burstSparkles(sx, santa.y, stage === 2 ? '#38BDF8' : '#FDE047', 22);
+          addFloat(
+            W * 0.5,
+            Math.max(110, H * 0.22),
+            stage === 2 ? 'STAGE 2: HOVER CAR!' : 'STAGE 3: VINTAGE PLANE!',
+            stage === 2 ? '#7DD3FC' : '#FDE047'
+          );
+        }
       }
 
       if (clearEdge < -120) obstacles.splice(i, 1);
@@ -776,6 +807,171 @@
     ctx.arc(size * 0.18, -size / 2 - 2, size * 0.14, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+  }
+
+  function drawHoverCar(cx, cy, tilt, legPhase) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt * 0.85);
+
+    // 4 downward cold-gas / neon thruster jets under the 4 wheels!
+    const jetPositions = [-30, -18, 22, 34];
+    for (let i = 0; i < jetPositions.length; i++) {
+      const jx = jetPositions[i];
+      const jetLen = 20 + Math.sin(legPhase * 2.4 + i * 1.3) * 6;
+      const g = ctx.createLinearGradient(jx, 14, jx, 14 + jetLen);
+      g.addColorStop(0, 'rgba(224, 242, 254, 0.95)');
+      g.addColorStop(0.45, 'rgba(56, 189, 248, 0.78)');
+      g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(jx - 5, 13);
+      ctx.lineTo(jx + 5, 13);
+      ctx.lineTo(jx + 2.5, 13 + jetLen);
+      ctx.lineTo(jx - 2.5, 13 + jetLen);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Stacked gifts strapped on rear deck
+    drawGiftBox(-28, -10, 12, 0, -0.1);
+    drawGiftBox(-18, -12, 11, 1, 0.08);
+    drawGiftBox(-23, -21, 10, 2, -0.06);
+
+    // Sleek futuristic angular wedge car body (silver / icy steel)
+    ctx.fillStyle = '#CBD5E1';
+    ctx.beginPath();
+    ctx.moveTo(-42, 8);
+    ctx.lineTo(44, 8);
+    ctx.lineTo(48, 0);
+    ctx.lineTo(22, -6);
+    ctx.lineTo(4, -18);
+    ctx.lineTo(-14, -14);
+    ctx.lineTo(-40, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Tinted canopy glass + Santa inside!
+    ctx.fillStyle = '#0F172A';
+    ctx.beginPath();
+    ctx.moveTo(-8, -12);
+    ctx.lineTo(4, -16);
+    ctx.lineTo(18, -6);
+    ctx.lineTo(-8, -6);
+    ctx.closePath();
+    ctx.fill();
+    // Santa hat peeking through cockpit
+    ctx.fillStyle = '#EF4444';
+    ctx.beginPath(); ctx.arc(2, -14, 5.5, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(-3, -17, 2.2, 0, Math.PI * 2); ctx.fill();
+
+    // Glowing front light bar + red rear tail light
+    ctx.fillStyle = '#7DD3FC';
+    ctx.fillRect(42, -2, 6, 4);
+    ctx.fillStyle = '#EF4444';
+    ctx.fillRect(-43, -2, 5, 4);
+
+    // 4 low-profile hover wheels (rear pair slightly offset for 3D depth)
+    for (const wx of [-24, 28]) {
+      ctx.fillStyle = '#1E293B';
+      ctx.beginPath(); ctx.arc(wx, 10, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(wx, 10, 4, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawVintagePlane(cx, cy, tilt, legPhase) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt * 0.9);
+
+    // White smoke puff trail behind tail
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.45)';
+    ctx.beginPath();
+    ctx.arc(-50, 0, 5 + Math.sin(legPhase) * 2, 0, Math.PI * 2);
+    ctx.arc(-62, Math.sin(legPhase * 0.6) * 4, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Gifts tucked behind cockpit
+    drawGiftBox(-16, -12, 11, 0, -0.08);
+    drawGiftBox(-26, -9, 10, 1, -0.15);
+
+    // Tail fin (red & gold)
+    ctx.fillStyle = '#DC2626';
+    ctx.beginPath();
+    ctx.moveTo(-36, 0);
+    ctx.lineTo(-42, -20);
+    ctx.lineTo(-28, -18);
+    ctx.lineTo(-24, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#F0B90B';
+    ctx.fillRect(-38, -14, 12, 3);
+
+    // Classic vintage fuselage with round cowling nose
+    ctx.fillStyle = '#DC2626';
+    ctx.beginPath();
+    ctx.moveTo(-38, -2);
+    ctx.quadraticCurveTo(0, -14, 34, -12);
+    ctx.arc(34, 0, 12, -Math.PI / 2, Math.PI / 2);
+    ctx.lineTo(-38, 6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Gold racing stripe
+    ctx.fillStyle = '#F0B90B';
+    ctx.fillRect(-34, 0, 68, 4);
+
+    // Round brass engine cowling ring
+    ctx.fillStyle = '#D97706';
+    ctx.beginPath(); ctx.ellipse(38, 0, 6, 12, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Biplane wing struts + upper/lower wings
+    ctx.strokeStyle = '#78350F'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(4, -12); ctx.lineTo(6, -24); ctx.moveTo(14, -12); ctx.lineTo(16, -24); ctx.stroke();
+    ctx.fillStyle = '#FEF3C7';
+    ctx.fillRect(-6, -26, 30, 5);
+    ctx.fillRect(-4, 6, 26, 4);
+
+    // Santa pilot with fluttering green scarf
+    ctx.strokeStyle = '#22C55E'; ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(-4, -12);
+    ctx.quadraticCurveTo(-18, -14 + Math.sin(legPhase * 1.4) * 5, -28, -9 + Math.cos(legPhase) * 4);
+    ctx.stroke();
+    ctx.fillStyle = '#FED7AA';
+    ctx.beginPath(); ctx.arc(2, -16, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.ellipse(5, -13, 4.5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#EF4444';
+    ctx.beginPath(); ctx.moveTo(-4, -19); ctx.lineTo(8, -19); ctx.lineTo(-2, -28); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(-3, -28, 2.5, 0, Math.PI * 2); ctx.fill();
+
+    // Round nose spinning wooden propeller!
+    const propH = 22 + Math.sin(legPhase * 3.8) * 14;
+    ctx.strokeStyle = '#FEF3C7';
+    ctx.lineWidth = 3.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(46, -propH);
+    ctx.lineTo(46, propH);
+    ctx.stroke();
+    ctx.fillStyle = '#F0B90B';
+    ctx.beginPath(); ctx.arc(46, 0, 4, 0, Math.PI * 2); ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawVehicle(cx, cy, tilt, legPhase) {
+    if (stage === 2) drawHoverCar(cx, cy, tilt, legPhase);
+    else if (stage === 3) drawVintagePlane(cx, cy, tilt, legPhase);
+    else drawSantaSleigh(cx, cy, tilt, legPhase);
   }
 
   function drawSantaSleigh(cx, cy, tilt, legPhase) {
@@ -1266,13 +1462,13 @@
       drawGiftBox(g.x, g.y, 16, g.colorIdx, g.rot);
     }
 
-    // Santa sleigh (flying or crashed!)
+    // Santa vehicle (Reindeer Sleigh -> Hover Car w/ 4 jets -> Vintage Biplane!)
     if (mode === 'crashing' || mode === 'gameover') {
-      drawSantaSleigh(santa.crashX, santa.crashY, santa.crashRot, 0);
+      drawVehicle(santa.crashX, santa.crashY, santa.crashRot, 0);
       for (const g of spilledGifts) drawGiftBox(g.x, g.y, 14, g.colorIdx, g.rot);
       for (const b of crashBandits) drawBanditChar(b.x, b.y, b.phase, b.carrying);
     } else {
-      drawSantaSleigh(sleighX(), santa.y, santa.tilt, santa.legPhase);
+      drawVehicle(sleighX(), santa.y, santa.tilt, santa.legPhase);
     }
 
     // Sparkles
